@@ -4,4 +4,5 @@
 from . import controllers  # noqa: F401
 
 __version__ = "0.1.0"
-__author__ = "plone-fm"
+__author__ = "Philip Kilner"
+__license__ = "MIT"
