@@ -20,9 +20,12 @@ structure — without any zip/archive involved.
   directly through the browser).
 - **Upload** one or many files into the current folder (drag-and-drop works via
   the file picker).
+- **Create folders** — make a new empty folder in the current folder.
 - **Folder transfers** — download a folder's full tree into a local directory,
   or upload a local directory into a Plone folder, recreating the hierarchy and
   creating intermediate folders as needed.
+- **PDF viewing** — when the `collective.pdfjs` add-on is installed, uploaded
+  PDFs are automatically set to open with its `pdfjs_view`.
 
 ## How folder transfers work
 
@@ -132,3 +135,7 @@ apps/plone_fm/
 dev/mock_plone.py        # mock Plone REST API for development
 tests/                   # pytest suite
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
