@@ -95,3 +95,16 @@ def test_upload_derives_id_from_title(mock_plone):
     path = PloneClient.relative_path(mock_plone, created["@id"])
     assert path == "docs/bagley-lavack-oph-diseases-rabbits-1995.pdf"
     assert client.download(path).content == b"pdf"
+
+
+def test_pdf_gets_pdfjs_layout(mock_plone):
+    client = PloneClient(mock_plone, "admin", "secret")
+
+    created = client.upload("docs", "report.pdf",
+                            __import__("io").BytesIO(b"pdf"), content_type="application/pdf")
+    assert created.get("layout") == "pdfjs_view"
+
+    # A non-PDF file must not get the pdfjs layout.
+    created = client.upload("docs", "notes.txt",
+                            __import__("io").BytesIO(b"text"), content_type="text/plain")
+    assert created.get("layout") != "pdfjs_view"

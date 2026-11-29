@@ -29,7 +29,13 @@ VALID_TOKEN = "fake-jwt-token"
 # TYPES: path -> "@type".  "" is the Plone site root.
 # FILES: path -> bytes (File/Image content).  CONTENT_TYPES: path -> content-type.
 # TITLES: path -> human title (so we can mirror Plone's id-vs-title split).
+# LAYOUTS: path -> layout/view name (mirrors the "layout" content field).
 TITLES = {}
+LAYOUTS = {}
+
+# Whether the mock reports collective.pdfjs as installed (so PDF uploads
+# should get the "pdfjs_view" layout).
+PDFJS_INSTALLED = True
 TYPES = {
     "": "Plone Site",
     "docs": "Folder",
@@ -134,6 +140,8 @@ def _content(path):
         "title": TITLES.get(path, _title(path)),
         "is_folderish": ptype in ("Folder", "Plone Site"),
     }
+    if path in LAYOUTS:
+        data["layout"] = LAYOUTS[path]
     if ptype in ("Folder", "Plone Site"):
         children = _children(path)
         data["items"] = [
@@ -195,6 +203,8 @@ def _create(path):
     child = f"{path}/{cid}" if path else cid
     if title:
         TITLES[child] = title
+    if body.get("layout"):
+        LAYOUTS[child] = body["layout"]
     if ptype == "Folder":
         TYPES[child] = "Folder"
         response.status = 201
@@ -247,6 +257,21 @@ def _login():
     return {"error": {"type": "Invalid credentials", "message": "Wrong login and/or password."}}
 
 
+def _addons():
+    if not _wants_json():
+        return _not_found("Resource not found: @addons")
+    items = []
+    if PDFJS_INSTALLED:
+        items.append(
+            {
+                "id": "collective.pdfjs",
+                "is_installed": True,
+                "title": "Pdf.js integration for Plone",
+            }
+        )
+    return {"items": items}
+
+
 def _dispatch(path):
     if path == "@login" and request.method == "POST":
         return _login()
@@ -259,6 +284,9 @@ def _dispatch(path):
         if not _wants_json():
             return _not_found("Resource not found: @users/me")
         return {"@id": "@users/me", "id": AUTH_USER, "username": AUTH_USER}
+
+    if path == "@addons":
+        return _addons()
 
     if path == "@breadcrumbs":
         return _breadcrumbs("")

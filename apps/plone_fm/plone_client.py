@@ -25,6 +25,13 @@ from . import settings
 DOWNLOADABLE_TYPES = ("File", "Image")
 FOLDERISH_TYPES = ("Folder", "Plone Site", "Large Plone Folder")
 
+PDFJS_ADDON = "collective.pdfjs"
+PDFJS_LAYOUT = "pdfjs_view"
+
+# Cache of "is collective.pdfjs installed?" per site URL.  This is a
+# single-user local tool, so a process-wide cache is fine.
+_pdfjs_cache = {}
+
 
 class PloneError(Exception):
     """An error talking to the Plone site, carrying an optional HTTP status."""
@@ -179,6 +186,25 @@ class PloneClient:
             ) from err
         return True
 
+    def has_pdfjs(self):
+        """Return True if the collective.pdfjs add-on is installed and enabled."""
+        cached = _pdfjs_cache.get(self.base_url)
+        if cached is not None:
+            return cached
+        result = self._check_pdfjs()
+        _pdfjs_cache[self.base_url] = result
+        return result
+
+    def _check_pdfjs(self):
+        resp = self._request("GET", f"{self.base_url}/@addons")
+        if resp.status_code >= 400:
+            self._raise_http(resp)
+        data = resp.json()
+        for addon in data.get("items", []):
+            if addon.get("id") == PDFJS_ADDON and addon.get("is_installed"):
+                return True
+        return False
+
     def _normalize_item(self, item):
         """Turn a plone.restapi summary item into plone-fm's item dict."""
         item_type = item.get("@type")
@@ -290,6 +316,16 @@ class PloneClient:
                 "content-type": content_type or "application/octet-stream",
             },
         }
+
+        # For PDFs, set the pdfjs view if collective.pdfjs is installed.
+        if (content_type or "").lower().startswith("application/pdf"):
+            try:
+                if self.has_pdfjs():
+                    payload["layout"] = PDFJS_LAYOUT
+            except PloneError:
+                # If we can't determine pdfjs availability, upload normally.
+                pass
+
         resp = self._request("POST", self._url(folder_path), json=payload)
         if resp.status_code >= 400:
             self._raise_http(resp)
