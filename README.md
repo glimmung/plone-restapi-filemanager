@@ -1,7 +1,7 @@
 # plone-fm
 
 A local web app that acts as a file browser for a remote [Plone](https://plone.org)
-site, built on [py4web](https://py4web.io) and Plone's REST API.
+site, built on [py4web](https://py4web.com) and Plone's REST API.
 
 It replaces the WebDAV workflow for getting files into and out of a Plone 6
 site: browse the site's content tree, download and upload individual files or
